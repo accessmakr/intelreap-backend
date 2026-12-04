@@ -272,7 +272,9 @@ const buildDeepIntelligence = async (
     classification.type
   )
 
-  const ipRange = buildIPRange(ip)
+  // the real network block when the local data has it,
+  // otherwise the usual allocation size as a guess
+  const ipRange = rawData.ipBlock || buildIPRange(ip)
 
   return {
     // Core ASN data
@@ -307,6 +309,7 @@ const buildDeepIntelligence = async (
 
     // Network topology
     ipRange: ipRange,
+    ipRangeSource: rawData.ipBlock ? 'asn-database' : 'estimated',
     estimatedPeeringCount: peeringCount,
     upstreamProvider: upstreamProvider,
 

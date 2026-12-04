@@ -16,6 +16,10 @@
 //   v4 offsets count single addresses inside the /8.
 //   v6 offsets count /48 blocks inside the /16.
 //
+// The asn db also keeps every MaxMind network block as its own range
+// (same value, separate range), so the Worker can report the real
+// block an address belongs to from the range's start and end.
+//
 // Values live once, in public/geo/<db>/values/<n>.json, an array
 // of 256 values. Id i is entry i % 256 of file floor(i / 256).
 // ─────────────────────────────────────────
@@ -27,6 +31,10 @@ const zlib = require('zlib')
 const ROOT = path.join(__dirname, '..')
 const DB_DIR = path.join(ROOT, 'data', 'geoip')
 const OUT = path.join(ROOT, 'public', 'geo')
+
+// ASN blocks larger than one shard (IPv4 shorter than /8, IPv6
+// shorter than /16) cannot be told apart from a whole-shard block
+let oversizeBlocks = 0
 
 const r2 = (n) =>
   typeof n === 'number' ? Math.round(n * 100) / 100 : 0
@@ -76,6 +84,18 @@ const DBS = {
     file: 'GeoLite2-ASN.mmdb',
     key: (rec) =>
       rec ? String(rec.autonomous_system_number) : null,
+    // Two neighbouring blocks of the same network stay two ranges,
+    // so a range is exactly one block. IPv6 is never finer than /48.
+    boundary: (rec, ip, plen, is4) => {
+      if (!rec) return ''
+      if (is4) {
+        const size = 2 ** (32 - plen)
+        return String(Math.floor(ip / size) * size) + '/' + plen
+      }
+      const eff = plen > 48 ? 48 : plen
+      const size = 1n << BigInt(128 - eff)
+      return String((ip / size) * size) + '/' + eff
+    },
     value: (rec) => [
       rec.autonomous_system_number,
       rec.autonomous_system_organization || null
@@ -116,6 +136,7 @@ const walkShard = (reader, def, family, shard, reg) => {
   let ip = base
   let prevStart = 0
   let lastKey = undefined
+  let lastBoundary = ''
   let hasData = false
 
   while (is4 ? ip < end : ip < end) {
@@ -126,8 +147,14 @@ const walkShard = (reader, def, family, shard, reg) => {
       ? 2 ** (32 - plen)
       : 1n << BigInt(128 - plen)
 
+    if (rec && def.boundary && plen < (is4 ? 8 : 16)) {
+      oversizeBlocks++
+    }
     const key = rec ? def.key(rec) : null
-    if (key !== lastKey) {
+    const boundary = def.boundary
+      ? def.boundary(rec, ip, plen, is4)
+      : ''
+    if (key !== lastKey || boundary !== lastBoundary) {
       let idx = 0
       if (key !== null) {
         if (!reg.index.has(key)) {
@@ -142,6 +169,7 @@ const walkShard = (reader, def, family, shard, reg) => {
       pushVar(body, idx)
       prevStart = off
       lastKey = key
+      lastBoundary = boundary
     }
 
     if (is4) {
@@ -221,6 +249,12 @@ const main = async () => {
   fs.mkdirSync(OUT, { recursive: true })
   fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest))
   console.log(JSON.stringify(stats))
+  if (oversizeBlocks > 0) {
+    console.warn(
+      'WARNING: ' + oversizeBlocks + ' ASN block(s) are larger than ' +
+      'one shard; their reported block will be too small'
+    )
+  }
 }
 
 main().catch((e) => {
