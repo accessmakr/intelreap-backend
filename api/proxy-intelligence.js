@@ -267,9 +267,19 @@ module.exports = async (req, res) => {
   const clientIP = req.clientIP ||
     extractClientIP(req)
 
-  // Check Redis cache first
-  const cacheKey =
-    cache.KEYS.proxyIntelligence(clientIP)
+  // Browser signals from the query. The result depends on them, so
+  // they are part of the cache key (visitors behind one shared IP
+  // must not get each other's timezone and language results)
+  const query = req.sanitizedQuery || {}
+
+  // Check cache first
+  const cacheKey = cache.KEYS.proxyIntelligence(
+    clientIP,
+    query.tz,
+    query.lang,
+    query.cc,
+    query.asn
+  )
   const cached = await cache.get(cacheKey)
 
   if (cached) {
@@ -285,7 +295,6 @@ module.exports = async (req, res) => {
   }
 
   // Get browser signals from query params
-  const query = req.sanitizedQuery || {}
   const browserSignals = {
     timezone: query.tz || null,
     language: query.lang || null
