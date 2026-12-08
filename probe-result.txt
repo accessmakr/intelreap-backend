@@ -1,0 +1,25 @@
+=== 1. Bulk exit list: https://check.torproject.org/torbulkexitlist
+HTTP 200 | 535 ms | 18268 bytes | {"date":"Tue, 08 Dec 2026 05:41:18 GMT","etag":"\"475c-662180cdf0708-gzip\"","last-modified":"Tue, 08 Dec 2026 04:48:14 GMT","x-content-type-options":"nosniff"}
+lines: 1287 | IPv4: 1287 | IPv6: 0 | other lines: 0 []
+first 3: 171.25.193.25 80.67.167.81 109.70.100.4
+
+=== 2. Onionoo (exit relays that are running): https://onionoo.torproject.org/details
+HTTP 200 | 290 ms | 594992 bytes | {"cache-control":"public, max-age=600","content-type":"application/json;charset=utf-8","date":"Tue, 08 Dec 2026 05:41:18 GMT","last-modified":"Tue, 08 Dec 2026 05:08:13 GMT","x-cache-date":"Tue, 08 Dec 2026 05:41:18 GMT"}
+version: 8.0 | build: 89598ea | relays_published: 2026-12-08 04:00:00 | running exit relays: 2850
+exit_addresses (address traffic leaves from) -> IPv4: 1273 | IPv6: 0
+or_addresses (address relay listens on)      -> IPv4: 1280 | IPv6: 200
+exit IPv4 also in bulk list: 1273 of 1273 | bulk IPv4 not in onionoo exit set: 14
+relay listen addresses that are NOT exit addresses (would be extra matches if used): 11
+size if saved as a plain list (IPv4+IPv6 exit addresses): 18061 bytes
+
+=== 3. The addresses from your screenshots, against the lists
+102.91.92.155                            in bulk list: false
+102.92.40.139                            in bulk list: false
+102.91.104.110                           in bulk list: false
+102.90.99.140                            in bulk list: false
+2c0f:f5c0:542:1f85:7ae9:2bad:a35d:7b41   in bulk list: false
+8.8.8.8                                  in bulk list: false
+
+=== 4. Where do the listed exits sit (ASN owners), to see what the old name check would catch
+top owners of listed exits: [["Stiftung Erneuerbare Freiheit",141],["Unredacted Inc",123],["Quintex Alliance Consulting",100],["Emerald Onion",96],["Church of Cyberology",68],["HostPapa",54],["FranTech Solutions",32],["Fourplex Telecom LLC",29]]
+owners of listed exits whose name contains "tor": 3 ["'Association Osservatorio Nessuno ODV'","StormyCloud Inc","BrainStorm Network, Inc"]
