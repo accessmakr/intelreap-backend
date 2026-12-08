@@ -59,10 +59,14 @@ const mkCache = () => { const m = new Map(); return { get: async (k) => m.get(k)
     const s = await torExits.status({ fetchImpl: mkFetch(''), cacheImpl: mkCache() })
     assert.strictEqual(s.source, 'snapshot')
   })
-  await t('fetch failure, HTTP error and timeout all fall back without throwing', async () => {
+  await t('fetch failure and HTTP error fall back to the committed snapshot without throwing', async () => {
+    const snap = require('../data/tor-exit-nodes.json').addresses
     for (const f of [async () => { throw new Error('network down') }, async () => ({ ok: false, text: async () => '' })]) {
       torExits._reset()
-      assert.strictEqual(await torExits.isExit('171.25.193.25', { fetchImpl: f, cacheImpl: mkCache() }), false)
+      const deps = { fetchImpl: f, cacheImpl: mkCache() }
+      assert.strictEqual((await torExits.status(deps)).source, 'snapshot')
+      assert.strictEqual(await torExits.isExit('102.91.92.155', deps), false)
+      if (snap.length) assert.strictEqual(await torExits.isExit(snap[0], deps), true)
     }
   })
   await t('broken cache does not break the check', async () => {
