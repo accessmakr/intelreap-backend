@@ -396,6 +396,8 @@ module.exports = async (req, res) => {
           engineResult.timezoneMatch,
         languageMatch:
           engineResult.languageMatch,
+        reverseDnsMatch:
+          engineResult.reverseDnsMatch,
         asnOwnershipType:
           engineResult.asnOwnershipType,
 
@@ -428,6 +430,8 @@ module.exports = async (req, res) => {
           engineResult.timezoneMatch,
         languageMatch:
           engineResult.languageMatch,
+        reverseDnsMatch:
+          engineResult.reverseDnsMatch,
         asnOwnershipType:
           engineResult.asnOwnershipType,
         fraudScore: engineResult.fraudScore,
