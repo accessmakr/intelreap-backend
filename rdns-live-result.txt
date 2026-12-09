@@ -1,0 +1,23 @@
+PASS reverse names for IPv4 and IPv6
+PASS same network owner matches (mobile, cloud, brand TLD)
+PASS unrelated owner does not match; address-type words are ignored
+PASS three-letter names must start the other name (no accidental inside matches)
+PASS a PTR answer gives PASS or FAIL
+PASS no hostname (NXDOMAIN or empty answer) gives NO_RECORD
+PASS lookup failure, timeout, HTTP error and bad answer give NOT_CHECKED, never an accusation
+PASS the answer is cached; a failure is not
+PASS broken cache does not break the check
+PASS detect(): the engine returns the value and it adds no risk points
+
+10 passed, 0 failed
+LIVE 8.8.8.8                                  PASS        dns.google | Google LLC
+LIVE 1.1.1.1                                  FAIL        one.one.one.one | Cloudflare, Inc.
+LIVE 9.9.9.9                                  PASS        dns9.quad9.net | Quad9
+LIVE 102.91.92.155                            NO_RECORD   - | MTN NIGERIA Communication limited
+LIVE 102.92.40.139                            NO_RECORD   - | MTN NIGERIA Communication limited
+LIVE 2c0f:f5c0:542:1f85:7ae9:2bad:a35d:7b41   NO_RECORD   - | MTN NIGERIA Communication limited
+LIVE 52.95.110.1                              NO_RECORD   - | Amazon.com, Inc.
+LIVE 142.250.80.46                            FAIL        tzyula-ah-in-f14.1e100.net, lga34s34-in-f14.1e100.net | Google LLC
+LIVE 157.240.1.35                             NO_RECORD   - | Facebook, Inc.
+LIVE 171.25.193.25                            PASS        tor-exit-read-me.dfri.se | DFRI
+LIVE 5.9.0.1                                  FAIL        static.1.0.9.5.clients.your-server.de | Hetzner Online GmbH
