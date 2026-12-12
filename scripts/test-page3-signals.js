@@ -9,6 +9,7 @@ const eng = require('../lib/proxy-engine')
 let pass = 0, fail = 0
 const t = async (name, fn) => { try { await fn(); pass++; console.log('PASS', name) } catch (e) { fail++; console.log('FAIL', name, '-', e.message) } }
 const run = (ip, cc, asn, org, sig) => eng.detect(ip, cc, asn, org, sig)
+const fs = require('fs')
 const MTN = ['102.91.92.155', 'NG', '29465', 'MTN NIGERIA Communication limited']
 ;(async () => {
   await t('timezone and language in the tables still PASS and FAIL', async () => {
@@ -17,10 +18,49 @@ const MTN = ['102.91.92.155', 'NG', '29465', 'MTN NIGERIA Communication limited'
     const b = await run(...MTN, { timezone: 'Europe/Berlin', language: 'fr' })
     assert.strictEqual(b.timezoneMatch, 'FAIL'); assert.strictEqual(b.languageMatch, 'FAIL')
   })
-  await t('a timezone or language not in the table is UNKNOWN, never PASS', async () => {
+  await t('a timezone or language that names no country is Not Applicable, never PASS or UNKNOWN', async () => {
     const a = await run(...MTN, { timezone: 'Pacific/Nowhere', language: 'xx' })
-    assert.strictEqual(a.timezoneMatch, 'UNKNOWN'); assert.strictEqual(a.languageMatch, 'UNKNOWN')
+    assert.strictEqual(a.timezoneMatch, 'Not Applicable'); assert.strictEqual(a.languageMatch, 'Not Applicable')
     assert.ok(!a.detectionFlags.some(f => /timezone|language/.test(f)))
+  })
+  await t('every timezone name a browser can report is compared (none left uncomparable)', async () => {
+    const zones = Intl.supportedValuesOf('timeZone')
+    const unresolved = zones.filter(z => !eng.TIMEZONE_COUNTRY_MAP[z])
+    assert.deepStrictEqual(unresolved, [])
+  })
+  await t('a visitor in each country passes with that country\'s own zones (zone.tab)', async () => {
+    const dir = '/usr/share/zoneinfo/zone.tab'
+    if (!fs.existsSync(dir)) return console.log('  (skipped: no zone.tab on this machine)')
+    const rows = fs.readFileSync(dir, 'utf8').split('\n').filter(l => l && !l.startsWith('#')).map(l => l.split('\t'))
+    let checked = 0
+    for (const [cc, , name] of rows) {
+      for (const c of cc.split(',')) {
+        const r = eng.detectTimezoneMismatch(c, name)
+        assert.ok(r.checked && !r.mismatch, name + ' with ' + c)
+        checked++
+      }
+    }
+    console.log('  ' + checked + ' country and zone pairs compared')
+  })
+  await t('shared and merged zones: Cameroon on Africa/Lagos, Ghana on Africa/Abidjan, Denmark on Europe/Berlin', async () => {
+    assert.strictEqual((await run('1.1.1.1', 'CM', '1', 'X', { timezone: 'Africa/Lagos', language: 'en' })).timezoneMatch, 'PASS')
+    assert.strictEqual((await run('1.1.1.1', 'GH', '1', 'X', { timezone: 'Africa/Abidjan', language: 'en' })).timezoneMatch, 'PASS')
+    assert.strictEqual((await run('1.1.1.1', 'DK', '1', 'X', { timezone: 'Europe/Berlin', language: 'en' })).timezoneMatch, 'PASS')
+  })
+  await t('a real mismatch is still a FAIL (Rwanda IP, Caracas time)', async () => {
+    assert.strictEqual((await run('1.1.1.1', 'RW', '1', 'X', { timezone: 'America/Caracas', language: 'en' })).timezoneMatch, 'FAIL')
+  })
+  await t('UTC and Etc zones name no country: Not Applicable, and no flag', async () => {
+    for (const z of ['UTC', 'Etc/UTC', 'Etc/GMT']) {
+      const r = await run('1.1.1.1', 'NG', '1', 'X', { timezone: z, language: 'en' })
+      assert.strictEqual(r.timezoneMatch, 'Not Applicable'); assert.ok(!r.detectionFlags.some(f => /timezone/.test(f)))
+    }
+  })
+  await t('languages: Amharic in Ethiopia passes and in Nigeria fails; tl, no and iw aliases work', async () => {
+    const L = (cc, lang) => eng.detectLanguageMismatch(cc, lang)
+    assert.strictEqual(L('ET', 'am-ET').mismatch, false); assert.strictEqual(L('NG', 'am').mismatch, true)
+    assert.strictEqual(L('PH', 'tl-PH').mismatch, false); assert.strictEqual(L('NO', 'no').mismatch, false); assert.strictEqual(L('IL', 'iw').mismatch, false)
+    assert.strictEqual(L('NG', 'yo-NG').mismatch, false); assert.strictEqual(L('NG', 'ha').mismatch, false); assert.strictEqual(L('NG', 'ig').mismatch, false)
   })
   await t('Asia/Calcutta (still reported by browsers) is compared with India', async () => {
     assert.strictEqual((await run('1.1.1.1', 'IN', '55836', 'Reliance Jio Infocomm Limited', { timezone: 'Asia/Calcutta', language: 'en' })).timezoneMatch, 'PASS')
