@@ -11,11 +11,17 @@ const info = require('cldr-core/supplemental/territoryInfo.json').supplemental.t
 const version = require('cldr-core/package.json').version
 
 const MIN_PERCENT = 1
-// The base languages the language check already understood
-const LANGS = [
-  'fr', 'de', 'es', 'pt', 'it', 'nl', 'pl', 'ru', 'ar', 'zh', 'ja',
-  'ko', 'hi', 'tr', 'fa', 'th', 'vi', 'id', 'ms', 'sw', 'ha', 'yo', 'ig'
-]
+// Every base language CLDR has population data for, except English
+// (used in nearly every country, so an English browser says nothing about
+// location). Before 2026-12-12 this was a fixed list of 23 languages, which
+// left most browsers' languages uncheckable.
+const LANGS = [...new Set(
+  Object.entries(info)
+    .filter(([cc]) => cc.length === 2)
+    .flatMap(([, t]) => Object.keys(t.languagePopulation || {}))
+    .map(code => code.split('_')[0])
+    .filter(l => /^[a-z]{2,3}$/.test(l) && l !== 'en' && l !== 'und' && l !== 'zxx')
+)].sort()
 
 const out = {}
 for (const lang of LANGS) {
@@ -29,6 +35,14 @@ for (const lang of LANGS) {
     }
   }
   out[lang] = [...set].sort()
+}
+
+// Older or alternative codes that browsers still send for the same language
+const ALIASES = { tl: ['fil'], no: ['nb', 'nn'], iw: ['he'], in: ['id'], ji: ['yi'], mo: ['ro'], jw: ['jv'], sh: ['sr', 'hr', 'bs'] }
+for (const [alias, targets] of Object.entries(ALIASES)) {
+  const set = new Set(out[alias] || [])
+  for (const t of targets) for (const cc of (out[t] || [])) set.add(cc)
+  if (set.size) out[alias] = [...set].sort()
 }
 
 const body = Object.entries(out)
@@ -47,4 +61,4 @@ ${body}
 `
 fs.writeFileSync(path.join(__dirname, '..', 'lib', 'language-countries.js'), file)
 console.log('written lib/language-countries.js from CLDR', version)
-for (const [k, v] of Object.entries(out)) console.log(k.padEnd(3), String(v.length).padStart(3), v.slice(0, 14).join(' ') + (v.length > 14 ? ' …' : ''))
+console.log(Object.keys(out).length, 'languages')
