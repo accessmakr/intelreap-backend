@@ -39,6 +39,11 @@ const MTN = ['102.91.92.155', 'NG', '29465', 'MTN NIGERIA Communication limited'
     const r = await run('5.5.5.5', 'NL', '9009', 'NordVPN', { timezone: 'Europe/Amsterdam', language: 'nl' })
     assert.strictEqual(r.asnOwnershipType, 'Proxy/VPN'); assert.strictEqual(r.vpnDetected, 'yes')
   })
+  await t('no flag text names an outside service', async () => {
+    const r = await run('5.5.5.5', 'NL', '9009', 'NordVPN', { timezone: 'Africa/Lagos', language: 'en' })
+    assert.ok(r.detectionFlags.includes('VPN or proxy provider matched by name'))
+    assert.ok(!r.detectionFlags.some(f => /ip-api|maxmind|cloudflare|ipify/i.test(f)))
+  })
   await t('a Tor exit is Tor, and not also a VPN', async () => {
     const r = await run('171.25.193.20', 'SE', '198093', 'Foreningen for digitala fri- och rattigheter', { timezone: 'Europe/Stockholm', language: 'sv' })
     assert.strictEqual(r.torDetected, 'yes'); assert.strictEqual(r.ipClassification, 'TOR'); assert.strictEqual(r.vpnDetected, 'no')
