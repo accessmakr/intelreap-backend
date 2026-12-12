@@ -297,7 +297,9 @@ module.exports = async (req, res) => {
   // Get browser signals from query params
   const browserSignals = {
     timezone: query.tz || null,
-    language: query.lang || null
+    language: query.lang || null,
+    // flagged (not blocked) by the request check
+    botFlagged: !!(req.botDetection && req.botDetection.action === 'flag')
   }
 
   // Get ASN data from query params
